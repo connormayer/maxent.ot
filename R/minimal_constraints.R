@@ -46,7 +46,28 @@
 #'         `compare_models` on all created subset models.
 #' }
 #' @examples
-#'   TODO implement
+#'   # save data as a tableaux
+#'   path <- system.file(
+#'       "extdata", "sample_data_frame.csv", package = "maxent.ot"
+#'   )
+#'   data <- read_csv(path)
+#'
+#'   # identify minimal constraints, example 1: iterative (aic)
+#'   out <- minimal_constraints(data)
+#'
+#'   # example 2: recursive (aic)
+#'   out <- minimal_constraints(data, approach = "recursive")
+#'
+#'   # example 3: recursive without pruning (aic)
+#'   out <- minimal_constraints(data, approach = "recursive_without_pruning")
+#'
+#'   # the chosen method can also be changed:
+#'   out <- minimal_constraints(data, method = "bic")
+#'
+#'   # recursion depth can be specified if using a recursive approach
+#'   out <- minimal_constraints(data, max_depth = 1000)
+#'
+#'
 #' @export
 minimal_constraints <- function(dataset, method = "aic",
                                 approach = "iterative", max_depth = Inf) {
