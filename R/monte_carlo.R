@@ -124,7 +124,13 @@ monte_carlo_weights <- function(pred_prob, num_simul,
 
     # Learn weights for simulated response
     curr_model <- optimize_weights(
-      simul_resp_file, allow_negative_weights=allow_negative_weights
+      simul_resp_file,
+      bias_input = bias_file,
+      mu = mu,
+      sigma = sigma,
+      control_params = control_params,
+      upper_bound = upper_bound,
+      allow_negative_weights = allow_negative_weights
     )
 
     # Record learned weights
@@ -133,6 +139,7 @@ monte_carlo_weights <- function(pred_prob, num_simul,
 
   # Put in names of constraints
   colnames(output) <- colnames(simul_resp_file)[4:ncol(simul_resp_file)]
+  output <- as.data.frame(output)
 
   # Write to output file if desired
   if (!is.na(output_path)) {
@@ -145,6 +152,8 @@ monte_carlo_weights <- function(pred_prob, num_simul,
 
 # Function that calculates conditional probability of output given trial
 cdnProb_trial <- function (pred_prob) {
+  # Drop optional Harmony and MaxEnt columns from predict_probabilities()
+  pred_prob <- pred_prob[, !(colnames(pred_prob) %in% c("Harmony", "MaxEnt")), drop = FALSE]
 
   # Build ourselves a matrix for efficient computation
   # Pre-allocate space
@@ -206,10 +215,10 @@ cdnProb_trial <- function (pred_prob) {
   # Column names
   # Port over column names from pred_prob
   names(output) <- colnames(pred_prob)
-  # Change "Predicted Probability" to "Pred p(SR|UR)"
-  colnames(output)[colnames(output) == "Predicted Probability"] <- "Pred p(SR|UR)"
-  # Change "Observed Probability" to "Pred p(SR|trial)"
-  colnames(output)[colnames(output) == "Observed Probability"] <- "Pred p(SR|trial)"
+  # Change "Predicted" (or legacy "Predicted Probability") to "Pred p(SR|UR)"
+  colnames(output)[colnames(output) %in% c("Predicted", "Predicted Probability")] <- "Pred p(SR|UR)"
+  # Change "Observed" (or legacy "Observed Probability") to "Pred p(SR|trial)"
+  colnames(output)[colnames(output) %in% c("Observed", "Observed Probability")] <- "Pred p(SR|trial)"
   # Change "Error" to "Trial id"
   colnames(output)[colnames(output) == "Error"] <- "Trial id"
 
@@ -239,7 +248,11 @@ monte_carlo <- function (data_file) {
     # Randomly pick 1 SR according to conditional prob
     # Currently only 1 random draw per trial
     # To support multiple draws per trial in future?
-    picked_sr_id <- sample(x=id_vec, size=1, prob=prob_vec)
+    if (length(id_vec) == 1) {
+      picked_sr_id <- id_vec
+    } else {
+      picked_sr_id <- sample(x=id_vec, size=1, prob=prob_vec)
+    }
 
     # Record picked SR
     data_file[picked_sr_id, 'Freq'] <- 1
